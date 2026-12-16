@@ -4,426 +4,664 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lab Agentic Control Plane | Núclea</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{--blue:#0f62fe;--blue-dark:#0043ce;--blue-soft:#e8f1ff;--ink:#161616;--gray:#525252;--line:#e0e0e0}
+:root{
+  --blue:#0f62fe;--blue-dark:#0043ce;--blue-soft:#edf5ff;--blue-line:#d0e2ff;
+  --ink:#161616;--ink-2:#393939;--gray:#6f6f6f;--line:#e0e0e0;--bg:#f4f4f4;
+  --green:#198038;--green-soft:#defbe6;--yellow:#f1c21b;--yellow-soft:#fcf4d6;--red:#da1e28;--red-soft:#fff1f1;
+  --side:288px;
+  --font:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
-body{margin:0;background:#f4f4f4;color:var(--ink);font:16px/1.75 system-ui,-apple-system,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 var(--font)}
 a{color:var(--blue-dark)}
-aside{position:fixed;inset:0 auto 0 0;width:272px;background:#161616;color:#fff;padding:24px 19px;overflow:auto;border-right:1px solid #393939;z-index:5}
-.brand{font-size:20px;font-weight:750;line-height:1.3}
-.muted{color:#c6c6c6;font-size:12px}
-.progress{height:6px;background:#393939;overflow:hidden;margin:12px 0 4px}
-.progress span{display:block;height:100%;background:#78a9ff;width:0;transition:width .3s}
-aside nav{margin-top:14px}
-aside a{display:block;color:#e0e0e0;text-decoration:none;font-size:13px;line-height:1.5;padding:8px 10px;border-left:3px solid transparent}
-aside a:hover,aside a.active{background:#353535;color:#fff;border-left-color:#78a9ff}
+::selection{background:#bed6ff}
+
+/* barra de leitura */
+#readbar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,#0f62fe,#8a3ffc);z-index:30}
+
+/* menu lateral */
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:#161616;color:#fff;padding:26px 18px 20px;overflow:auto;display:flex;flex-direction:column;z-index:10}
+.brand{display:flex;gap:10px;align-items:center}
+.brand-logo{width:36px;height:36px;background:var(--blue);display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.brand b{font-size:16px;line-height:1.25;display:block}
+.brand small{color:#a8a8a8;font-size:11px;letter-spacing:1.4px}
+.ring{display:flex;align-items:center;gap:12px;margin:22px 0 6px;padding:12px;background:#262626}
+.ring svg{flex:none}
+.ring-txt b{display:block;font-size:14px}
+.ring-txt span{font-size:12px;color:#a8a8a8}
+aside nav{margin-top:10px;flex:1}
+aside nav a{display:flex;align-items:center;gap:10px;color:#c6c6c6;text-decoration:none;font-size:13.5px;line-height:1.35;padding:9px 10px;border-left:3px solid transparent;transition:background .15s}
+aside nav a:hover{background:#2a2a2a;color:#fff}
+aside nav a.active{background:#333;color:#fff;border-left-color:#78a9ff}
+aside nav .dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #6f6f6f;display:grid;place-items:center;font-size:11px;flex:none;color:#a8a8a8}
+aside nav a.done .dot{background:#24a148;border-color:#24a148;color:#fff}
+aside nav a.done .dot::after{content:"✓"}
+aside nav a.done .dot span{display:none}
+.reset{background:none;border:1px solid #525252;color:#a8a8a8;font:12px var(--font);padding:7px;cursor:pointer;margin-top:14px}
+.reset:hover{color:#fff;border-color:#a8a8a8}
 #menu{display:none}
-main{margin-left:272px;max-width:1150px;padding:32px 48px 70px}
-.hero{background:var(--blue);color:#fff;padding:36px;margin-bottom:24px}
-.hero h1{font-size:38px;line-height:1.15;margin:10px 0;max-width:750px}
-.hero p{max-width:760px;color:#e8f1ff}
-.eyebrow{font-size:11px;font-weight:750;letter-spacing:1.7px;color:var(--blue-dark)}
-.hero .eyebrow{color:#e8f1ff}
-.btn{display:inline-block;background:#fff;color:var(--blue-dark);text-decoration:none;font-weight:700;padding:10px 16px;margin:5px 8px 0 0}
-section{background:#fff;border-top:4px solid var(--blue);padding:32px 36px;margin-bottom:28px;scroll-margin-top:15px}
-h2{font-size:28px;line-height:1.3;letter-spacing:-.5px;margin:7px 0 18px}
-h3{font-size:20px;margin-top:28px}
-.step-title{font-size:17px;font-weight:700;color:var(--blue-dark);border-bottom:1px solid #d0e2ff;padding:10px 0;margin:26px 0 12px}
-code{font-family:ui-monospace,monospace;font-size:.89em;background:#eaf0f8;padding:2px 4px}
-table{border-collapse:collapse;width:100%;font-size:14px;display:block;overflow:auto;margin:14px 0}
-th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{background:#e0e0e0}
-.note,.warning,.tip,.checkpoint{padding:16px 18px;margin:18px 0}
-.note,.warning{background:#fff1c7;border-left:5px solid #f1c21b;color:#513b00}
-.tip{background:#defbe6;border-left:5px solid #198038;color:#124820}
-.checkpoint{background:var(--blue-soft);border-left:5px solid var(--blue);color:var(--blue-dark);font-size:17px;font-weight:700;cursor:pointer;display:block}
-.checkpoint input{width:18px;height:18px;margin-right:10px;vertical-align:middle;accent-color:var(--blue)}
-.learning{background:#f4f4f4;padding:8px 20px;margin:18px 0}
-.journey{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0}
-.journey span{background:var(--blue-soft);padding:10px 14px;color:var(--blue-dark);font-weight:650}
-figure{margin:16px 0 22px}
-figure img{width:100%;display:block;border:1px solid var(--line);cursor:zoom-in;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-figcaption{font-size:13px;color:var(--gray);margin-top:6px}
-.next{display:table;margin:25px 0 0 auto;background:var(--blue);color:#fff;padding:10px 18px;text-decoration:none;font-weight:600}
-.next:hover{background:var(--blue-dark)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
-.card{border:1px solid var(--line);padding:14px 16px;background:#fff}
-.card b{display:block;margin-bottom:4px}
-.card p{margin:0;font-size:14px;color:#393939;line-height:1.55}
-.tag{display:inline-block;font-size:11px;font-weight:650;padding:1px 8px;border-radius:10px;margin:0 4px 4px 0}
+
+/* conteúdo */
+main{margin-left:var(--side);padding:0 0 80px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 44px}
+
+/* hero */
+.hero{position:relative;overflow:hidden;color:#fff;background:#0b1d48;padding:64px 0 54px;margin-bottom:34px}
+.hero::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(circle at 85% 20%,rgba(138,63,252,.55),transparent 45%),
+  radial-gradient(circle at 10% 90%,rgba(15,98,254,.7),transparent 50%);}
+.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(180deg,#000,transparent)}
+.hero .wrap{position:relative;z-index:1}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:2px;color:var(--blue-dark);text-transform:uppercase}
+.hero .eyebrow{color:#a6c8ff}
+.hero h1{font-size:46px;line-height:1.1;margin:14px 0 16px;max-width:780px;letter-spacing:-1px;font-weight:600}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,#78a9ff,#d4bbff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:700px;color:#d0e2ff;font-size:17px}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:26px 0 30px}
+.stats div{border-left:2px solid #78a9ff;padding-left:12px}
+.stats b{display:block;font-size:26px;line-height:1.1}
+.stats span{font-size:12.5px;color:#a6c8ff}
+.btn{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--blue-dark);text-decoration:none;font-weight:600;padding:12px 20px;transition:transform .15s}
+.btn:hover{transform:translateX(3px)}
+.btn.ghost{background:transparent;color:#fff;border:1px solid #78a9ff;margin-left:8px}
+.journey{display:flex;flex-wrap:wrap;gap:8px;margin-top:34px;align-items:center}
+.journey a{font-size:13px;color:#fff;text-decoration:none;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:6px 12px;backdrop-filter:blur(4px);transition:background .15s}
+.journey a:hover{background:rgba(255,255,255,.22)}
+.journey i{color:#78a9ff;font-style:normal}
+
+/* seções */
+section{background:#fff;padding:38px 42px 34px;margin-bottom:28px;scroll-margin-top:12px;position:relative;border-top:4px solid var(--blue)}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+.reveal.in{opacity:1;transform:none}
+.chap-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.chap-num{font:600 64px/1 var(--font);color:var(--blue-soft);letter-spacing:-3px;user-select:none}
+h2{font-size:30px;line-height:1.2;margin:6px 0 14px;letter-spacing:-.6px;font-weight:600}
+h3{font-size:20px;margin:30px 0 8px;font-weight:600}
+.lead{font-size:17.5px;color:var(--ink-2)}
+.step{display:flex;align-items:center;gap:12px;margin:34px 0 12px;padding-top:22px;border-top:1px solid var(--line)}
+.step .n{background:var(--blue);color:#fff;font:600 12px var(--font);padding:4px 9px;letter-spacing:.5px;flex:none}
+.step b{font-size:18px;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:14px 0}
+th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#f4f4f4;font-weight:600}
+tr{transition:opacity .2s}
+tr.hide{display:none}
+.wrap-table{overflow:auto}
+
+/* callouts */
+.callout{display:flex;gap:12px;padding:15px 18px;margin:18px 0;font-size:15px}
+.callout .ic{font-size:18px;line-height:1.5;flex:none}
+.callout p{margin:0}
+.c-note{background:var(--yellow-soft);border-left:4px solid var(--yellow);color:#4d3800}
+.c-tip{background:var(--green-soft);border-left:4px solid var(--green);color:#0e4a20}
+.c-warn{background:var(--red-soft);border-left:4px solid var(--red);color:#750e13}
+
+/* figuras com marcações */
+figure{margin:18px 0 26px}
+.shot{position:relative;border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.08);background:#fff}
+.shot img{width:100%;display:block;cursor:zoom-in}
+.shot .bar{display:flex;align-items:center;gap:6px;padding:7px 10px;background:#262626}
+.shot .bar i{width:9px;height:9px;border-radius:50%;background:#525252}
+.shot .bar span{margin-left:8px;color:#a8a8a8;font:12px 'IBM Plex Mono',monospace}
+.spot{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--blue);color:#fff;font:700 13px var(--font);display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer;z-index:2;transition:transform .15s}
+.spot::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--blue);animation:pulse 2s infinite;opacity:0}
+.spot:hover,.spot.on{transform:scale(1.2);background:#8a3ffc}
+.spot .tip{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);background:#161616;color:#fff;font:500 12.5px/1.4 var(--font);padding:7px 10px;width:max-content;max-width:240px;pointer-events:none;opacity:0;transition:opacity .15s}
+.spot.flip .tip{bottom:auto;top:calc(100% + 10px)}
+.spot.left .tip{left:auto;right:-6px;transform:none}
+.spot:hover .tip,.spot.on .tip{opacity:1}
+@keyframes pulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.legend{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.legend li{display:flex;gap:10px;align-items:baseline;font-size:14.5px;cursor:default;padding:3px 6px;transition:background .15s}
+.legend li.on{background:var(--blue-soft)}
+.legend li b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;display:grid;place-items:center}
+figcaption{font-size:13px;color:var(--gray);margin-top:8px}
+
+/* chips de filtro e cards */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px}
+.chip{border:1px solid #8d8d8d;background:#fff;color:var(--ink);font:500 13px var(--font);padding:6px 14px;border-radius:20px;cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--blue)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin:14px 0}
+.card{border:1px solid var(--line);padding:16px 18px;background:#fff;transition:transform .2s,box-shadow .2s,opacity .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.08)}
+.card.hide{display:none}
+.card b{display:block;font-size:15.5px;margin-bottom:6px}
+.card p{margin:8px 0 0;font-size:14px;color:var(--ink-2);line-height:1.55}
+.card .cat{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gray)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:10px;margin:0 4px 0 0}
 .t-agente{background:#9ef0f0;color:#003a3a}.t-mcp{background:#ffd7c2;color:#6a2a00}.t-modelo{background:#e8daff;color:#491d8b}
-.sev-c{color:#da1e28;font-weight:700}.sev-w{color:#8e6a00;font-weight:700}.sev-i{color:var(--blue-dark);font-weight:700}
-footer{font-size:12px;color:#6f6f6f;text-align:center;margin-top:30px}
-#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:20;cursor:zoom-out;padding:20px}
-#lightbox.open{display:flex}
-#lightbox img{max-width:100%;max-height:100%;box-shadow:0 0 30px rgba(0,0,0,.5)}
-@media(max-width:850px){aside{position:static;width:100%;padding:16px}aside nav{display:none}aside.open nav{display:block}#menu{display:inline-block;background:#353535;color:#fff;border:0;padding:8px 12px;margin-top:10px;cursor:pointer}main{margin:0;padding:16px}section{padding:20px}.hero{padding:24px}.hero h1{font-size:28px}}
-@media print{aside,.btn,.next{display:none}main{margin:0;padding:0}section{break-inside:avoid}.hero{color:#000;background:#fff}}
+.sev{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13.5px}
+.sev::before{content:"";width:9px;height:9px;border-radius:50%}
+.sev-c{color:var(--red)}.sev-c::before{background:var(--red)}
+.sev-w{color:#8e6a00}.sev-w::before{background:var(--yellow)}
+.sev-i{color:var(--blue-dark)}.sev-i::before{background:var(--blue)}
+
+/* abas do dashboard */
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-top:14px}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;font:500 14px var(--font);padding:10px 16px;cursor:pointer;color:var(--gray)}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--blue)}
+.tabpanel{background:#f9f9f9;padding:16px 20px;min-height:74px;font-size:15px}
+
+
+/* checkpoint */
+.checkpoint{display:flex;align-items:center;gap:14px;margin:26px 0 0;padding:16px 18px;background:#161616;color:#fff;cursor:pointer;user-select:none;transition:background .2s}
+.checkpoint:hover{background:#262626}
+.checkpoint input{position:absolute;opacity:0;pointer-events:none}
+.checkpoint .box{width:26px;height:26px;border:2px solid #78a9ff;display:grid;place-items:center;flex:none;transition:all .2s}
+.checkpoint.done{background:#0e6027}
+.checkpoint.done .box{background:#fff;border-color:#fff}
+.checkpoint.done .box::after{content:"✓";color:#0e6027;font-weight:700}
+.checkpoint small{display:block;color:#a8a8a8;font-size:12px;letter-spacing:1px}
+.checkpoint.done small{color:#a7f0ba}
+.next{display:flex;justify-content:flex-end;margin-top:18px}
+.next a{color:var(--blue-dark);font-weight:600;text-decoration:none}
+.next a:hover{text-decoration:underline}
+
+/* final */
+.finale{text-align:center;padding:50px 30px}
+.finale .big{font-size:60px;line-height:1}
+#finalmsg{display:none}
+#finalmsg.show{display:block}
+
+/* lightbox */
+#lb{position:fixed;inset:0;background:rgba(10,10,10,.92);display:none;align-items:center;justify-content:center;z-index:40;padding:50px 70px 70px}
+#lb.open{display:flex}
+#lb img{max-width:100%;max-height:100%;box-shadow:0 0 40px rgba(0,0,0,.6)}
+#lb p{position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#e0e0e0;font-size:14px;margin:0}
+#lb button{position:absolute;background:rgba(255,255,255,.1);border:0;color:#fff;font-size:28px;width:48px;height:48px;cursor:pointer}
+#lb button:hover{background:rgba(255,255,255,.25)}
+#lb .prev{left:12px;top:50%}#lb .nxt{right:12px;top:50%}#lb .cls{right:12px;top:12px;font-size:22px}
+
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+footer{text-align:center;font-size:12.5px;color:var(--gray);padding:10px}
+
+@media(max-width:900px){
+  aside{position:static;width:100%;padding:16px}
+  aside nav,.reset{display:none}
+  aside.open nav,aside.open .reset{display:block}
+  #menu{display:block;background:#333;color:#fff;border:0;padding:9px 12px;margin-top:8px;font:14px var(--font);cursor:pointer;width:100%}
+  main{margin:0}.wrap{padding:0 14px}
+  section{padding:24px 20px}
+  .hero{padding:40px 0}.hero h1{font-size:32px}
+  .chap-num{font-size:44px}
+  .spot{width:22px;height:22px;margin:-11px 0 0 -11px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}html{scroll-behavior:auto}}
+@media print{aside,#readbar,.btn,.next,.spot{display:none}main{margin:0}.reveal{opacity:1;transform:none}.hero{background:#fff;color:#000}.hero::before,.hero::after{display:none}}
 </style>
 </head>
 <body>
+<div id="readbar"></div>
 
 <aside>
-  <div class="brand">IBM watsonx<br>Orchestrate</div>
-  <div class="muted">NÚCLEA · AGENTIC CONTROL PLANE</div>
-  <div class="progress"><span id="progress"></span></div>
-  <div class="muted" id="count"></div>
-  <button id="menu">Menu de capítulos</button>
+  <div class="brand">
+    <div class="brand-logo">wx</div>
+    <div><b>Agentic Control Plane</b><small>NÚCLEA · HANDS-ON</small></div>
+  </div>
+  <div class="ring">
+    <svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="#393939" stroke-width="5"/><circle id="ringbar" cx="23" cy="23" r="19" fill="none" stroke="#78a9ff" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)" style="transition:stroke-dashoffset .5s"/></svg>
+    <div class="ring-txt"><b id="count">0 de 8</b><span>checkpoints concluídos</span></div>
+  </div>
+  <button id="menu">☰ Capítulos</button>
   <nav>
-    <a href="#cap-0">Objetivo e pré-requisitos</a>
-    <a href="#cap-1">1. Página inicial</a>
-    <a href="#cap-2">2. Notificações</a>
-    <a href="#cap-3">3. Análise de agentes</a>
-    <a href="#cap-4">4. Depuração e analítica geral</a>
-    <a href="#cap-5">5. Assistente de IA</a>
-    <a href="#cap-6">6. Controles de ativos</a>
-    <a href="#cap-7">7. Controles corporativos</a>
-    <a href="#cap-8">8. Resumo</a>
+    <a href="#cap-0" data-cp="cp0"><span class="dot"><span>0</span></span>Objetivo e pré-requisitos</a>
+    <a href="#cap-1" data-cp="cp1"><span class="dot"><span>1</span></span>Página inicial</a>
+    <a href="#cap-2" data-cp="cp2"><span class="dot"><span>2</span></span>Notificações</a>
+    <a href="#cap-3" data-cp="cp3"><span class="dot"><span>3</span></span>Análise de agentes</a>
+    <a href="#cap-4" data-cp="cp4"><span class="dot"><span>4</span></span>Depuração e analítica geral</a>
+    <a href="#cap-5" data-cp="cp5"><span class="dot"><span>5</span></span>Assistente de IA</a>
+    <a href="#cap-6" data-cp="cp6"><span class="dot"><span>6</span></span>Controles de ativos</a>
+    <a href="#cap-7" data-cp="cp7"><span class="dot"><span>7</span></span>Controles corporativos</a>
+    <a href="#cap-8"><span class="dot"><span>★</span></span>Resumo</a>
   </nav>
+  <button class="reset" id="reset">Reiniciar progresso</button>
 </aside>
 
 <main>
 
 <header class="hero">
-  <div class="eyebrow">WORKSHOP TÉCNICO / NÚCLEA</div>
-  <h1>Agentic Control Plane: governe e observe todos os seus agentes</h1>
-  <p>Lab hands-on no watsonx Orchestrate. Explore o dashboard, investigue alertas, analise e depure agentes, converse com o assistente do Control Plane e conheça os controles de ativos e corporativos.</p>
-  <a class="btn" href="#cap-0">Começar laboratório</a>
+  <div class="wrap">
+    <div class="eyebrow">Workshop técnico · Núclea · watsonx Orchestrate</div>
+    <h1>Agentic Control Plane: <em>governe e observe</em> todos os seus agentes</h1>
+    <p>Explore o dashboard, investigue alertas, vá da visão geral até uma conversa específica, depure a execução, converse com o assistente do Control Plane e conheça os controles de ativos e corporativos.</p>
+    <div class="stats">
+      <div><b>8</b><span>capítulos</span></div>
+      <div><b>7</b><span>regras de notificação</span></div>
+      <div><b>13</b><span>tipos de controle de ativo</span></div>
+      <div><b>6</b><span>controles corporativos</span></div>
+    </div>
+    <a class="btn" href="#cap-0">Começar laboratório →</a>
+    <a class="btn ghost" href="#cap-6">Ir para os controles</a>
+    <div class="journey">
+      <a href="#cap-1">Dashboard</a><i>→</i><a href="#cap-2">Notificações</a><i>→</i><a href="#cap-3">Agente</a><i>→</i><a href="#cap-3">Conversa</a><i>→</i><a href="#cap-4">Depuração</a><i>→</i><a href="#cap-5">Assistente</a><i>→</i><a href="#cap-6">Controles</a>
+    </div>
+  </div>
 </header>
 
-<p class="note"><strong>Antes de começar:</strong> os números, nomes de agentes e alertas das imagens vêm do ambiente usado para preparar o lab. No seu tenant eles vão ser diferentes, e tudo bem: o que importa é onde cada coisa fica e para que serve. Clique em qualquer imagem para ampliar.</p>
+<div class="wrap">
 
-<!-- ============ CAPÍTULO 00 ============ -->
-<section id="cap-0">
-  <div class="eyebrow">CAPÍTULO 00</div>
-  <h2>Objetivo e pré-requisitos</h2>
-  <p>O <strong>Agentic Control Plane</strong> (ACP) oferece às empresas um jeito centralizado de gerenciar, observar e otimizar agentes entre times, ferramentas, modelos e runtimes, sejam eles construídos no watsonx Orchestrate ou rodando em outro lugar.</p>
-  <p>Os benefícios do ACP ficam mais claros quanto mais agentes e ferramentas você tiver criado e implantado, e quanto mais você já tiver interagido com eles para gerar dados reais. Se você estiver em um tenant compartilhado, vai ver agentes que você e seus colegas criaram em outras partes do bootcamp. Se tiver um ambiente dedicado, talvez veja só alguns. De qualquer forma, dá para experimentar tudo na prática.</p>
+<div class="callout c-note"><span class="ic">💡</span><p><strong>Como usar este guia:</strong> os <b>círculos numerados</b> nas imagens mostram onde clicar (passe o mouse para ver a dica). Clique na imagem para ampliar. No fim de cada capítulo tem um checkpoint para marcar. Os números e nomes de agentes dos prints vêm do ambiente de preparação: no seu tenant vão ser diferentes.</p></div>
 
-  <div class="learning">
-    <h3>O que você vai aprender</h3>
-    <ul>
-      <li>Ler a saúde do ambiente de agentes na página inicial do Control Plane.</li>
-      <li>Triar e investigar alertas no painel de notificações.</li>
-      <li>Ir da visão geral até uma conversa específica e depurar a execução.</li>
-      <li>Usar o assistente de IA do Control Plane em linguagem natural.</li>
-      <li>Conhecer os controles de ativos e os controles corporativos.</li>
-    </ul>
+<!-- ============ 00 ============ -->
+<section id="cap-0" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 00</div><h2>Objetivo e pré-requisitos</h2></div><div class="chap-num">00</div></div>
+  <p class="lead">O <strong>Agentic Control Plane</strong> (ACP) dá às empresas um jeito centralizado de gerenciar, observar e otimizar agentes entre times, ferramentas, modelos e runtimes, sejam eles construídos no watsonx Orchestrate ou rodando em outro lugar.</p>
+  <p>Os benefícios ficam mais claros quanto mais agentes e ferramentas existirem no tenant, e quanto mais você já tiver interagido com eles. Em um tenant compartilhado, você vai ver agentes criados pelos colegas em outras partes do bootcamp. Em um ambiente dedicado, talvez veja só alguns. De qualquer forma, dá para experimentar tudo.</p>
+
+  <h3>O que você vai aprender</h3>
+  <div class="grid">
+    <div class="card"><b>📊 Ler o ambiente</b><p>Saúde geral dos agentes na página inicial do Control Plane.</p></div>
+    <div class="card"><b>🔔 Triar alertas</b><p>Entender e investigar as notificações.</p></div>
+    <div class="card"><b>🔎 Investigar</b><p>Ir da visão geral até uma conversa e depurar a execução.</p></div>
+    <div class="card"><b>🤖 Perguntar</b><p>Usar o assistente de IA em linguagem natural.</p></div>
+    <div class="card"><b>🛡️ Governar</b><p>Conhecer os controles de ativos e corporativos.</p></div>
   </div>
 
-  <div class="journey"><span>Dashboard</span><b>→</b><span>Notificações</span><b>→</b><span>Agente</span><b>→</b><span>Conversa</span><b>→</b><span>Depuração</span><b>→</b><span>Controles</span></div>
-
-  <div class="step-title">PASSO 01 — Confira os pré-requisitos</div>
+  <div class="step"><span class="n">PASSO 01</span><b>Confira os pré-requisitos</b></div>
   <ul>
     <li>watsonx Orchestrate (versão com Agentic Control Plane).</li>
-    <li>Permissão de <strong>administrador</strong> no tenant do wxO (necessária para acessar todas as funcionalidades do ACP, incluindo notificações e controles).</li>
+    <li>Permissão de <strong>administrador</strong> no tenant (necessária para notificações e controles).</li>
   </ul>
-  <p class="tip"><strong>Dica:</strong> as telas deste guia estão em português. Se a sua interface estiver em inglês, troque o idioma no seletor <strong>PT-BR</strong> (ícone de globo) no canto superior direito.</p>
+  <div class="callout c-tip"><span class="ic">🌐</span><p>As telas deste guia estão em português. Se a sua interface estiver em inglês, troque o idioma no seletor <strong>PT-BR</strong> (ícone de globo), no canto superior direito.</p></div>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp0">Checkpoint 00 — Estou logado no tenant como administrador</label>
-  <a class="next" href="#cap-1">Próximo capítulo →</a>
+  <label class="checkpoint"><input type="checkbox" data-check="cp0"><span class="box"></span><span><small>CHECKPOINT 00</small>Estou logado no tenant como administrador</span></label>
+  <div class="next"><a href="#cap-1">Próximo: Página inicial →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 01 ============ -->
-<section id="cap-1">
-  <div class="eyebrow">CAPÍTULO 01</div>
-  <h2>A Página inicial (dashboard)</h2>
+<!-- ============ 01 ============ -->
+<section id="cap-1" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 01</div><h2>A Página inicial (dashboard)</h2></div><div class="chap-num">01</div></div>
 
-  <div class="step-title">PASSO 01 — Abra o dashboard</div>
-  <p>Clique no ícone de <strong>Página inicial</strong> (casinha) no menu lateral esquerdo, ou em <strong>IBM watsonx Orchestrate</strong> no canto superior esquerdo. O dashboard é a página inicial do Control Plane: o ponto de partida para gerenciar seu ecossistema de agentes.</p>
-  <figure><img src="IMAGENS/1.png" alt="Página inicial - Visão geral" loading="lazy"><figcaption>Aba Visão geral da página inicial.</figcaption></figure>
+  <div class="step"><span class="n">PASSO 01</span><b>Abra o dashboard</b></div>
+  <p>Clique no ícone de <strong>Página inicial</strong> (casinha) no menu lateral, ou em <strong>IBM watsonx Orchestrate</strong> no canto superior esquerdo. O dashboard é a página inicial do Control Plane, o ponto de partida para gerenciar seu ecossistema de agentes.</p>
+  <figure data-spots='[[19.1,19.5,"Abas do dashboard"],[81.7,7.5,"Criar agente e Explorar catálogo","left"],[93.2,2,"Sino de notificações (capítulo 2)","flip left"],[50,37,"Cards de saúde do ambiente"],[50,70,"Tendências de uso"]]'>
+    <img src="IMAGENS/1.png" alt="Página inicial - Visão geral">
+  </figure>
+  <p>Os cards da <strong>Visão geral</strong> mostram mensagens (sucesso x falha), feedback dos usuários, origem dos agentes (nativos, importados ou externos), quantos estão em produção ou rascunho, quantos foram avaliados e quantos controles existem. Embaixo ficam as <strong>Tendências de uso</strong>: usuários e agentes ativos, mensagens e tokens.</p>
 
-  <p>Os cards da <strong>Visão geral</strong> mostram:</p>
-  <ul>
-    <li><strong>Mensagens</strong>: total de mensagens no período, separando as bem-sucedidas das que falharam.</li>
-    <li><strong>Feedback</strong>: avaliações positivas e negativas dadas pelos usuários.</li>
-    <li><strong>Origem de agente</strong>: quantos agentes são nativos (<strong>Native</strong>), importados ou externos.</li>
-    <li><strong>Implementações de agente</strong>: quantos estão em produção e quantos ainda em rascunho.</li>
-    <li><strong>Agentes avaliados</strong>: quantos já passaram por avaliação.</li>
-    <li><strong>Controles</strong>: quantos controles existem, por tipo de ativo (agente, ferramenta, modelo).</li>
-    <li><strong>Tendências de uso</strong>: usuários ativos, agentes ativos, mensagens e uso de tokens ao longo do tempo.</li>
-  </ul>
+  <div class="step"><span class="n">PASSO 02</span><b>Conheça os comandos do topo</b></div>
+  <figure data-spots='[[65.6,33.4,"Período analisado"],[71.7,33.4,"Filtros"],[79.2,33.4,"Customizar visualização: escolha os cards"],[88.5,51.6,"Explorar catálogo de agentes","left"]]'>
+    <img src="IMAGENS/2.png" alt="Topo da página inicial">
+  </figure>
 
-  <div class="step-title">PASSO 02 — Conheça os comandos do topo</div>
-  <p>No topo você escolhe o período analisado (ex.: <strong>Últimos 7 dias</strong>), aplica filtros, ajusta quais cards aparecem em <strong>Customizar visualização</strong> e cria novos agentes. A seta ao lado de <strong>Criar agente</strong> também leva ao <strong>Explorar catálogo</strong>.</p>
-  <figure><img src="IMAGENS/2.png" alt="Topo da página inicial" loading="lazy"><figcaption>Período, filtros, customização e o menu de Criar agente.</figcaption></figure>
+  <div class="step"><span class="n">PASSO 03</span><b>Explore as abas</b></div>
+  <p>O dashboard é dividido em seis abas. Clique abaixo para ver o foco de cada uma e depois navegue por elas no tenant:</p>
+  <div class="tabs" data-tabs>
+    <button class="on" data-t="Saúde geral do ambiente: mensagens, feedback, origem dos agentes, implementações, avaliações e controles.">Visão geral</button>
+    <button data-t="Engajamento dos usuários e a tabela de análise por agente. Vamos usar no capítulo 3.">Adoção</button>
+    <button data-t="Custo e consumo: tokens e chamadas de LLM por agente e por modelo.">FinOps</button>
+    <button data-t="Resultados de avaliação dos agentes (LLM-as-a-Judge e casos de teste).">Qualidade</button>
+    <button data-t="Falhas, taxa de erro e latência dos agentes.">Confiabilidade</button>
+    <button data-t="Controles aplicados e cobertura dos ativos. Vamos usar no capítulo 6.">Segurança e risco</button>
+  </div>
+  <div class="tabpanel" id="tabpanel">Saúde geral do ambiente: mensagens, feedback, origem dos agentes, implementações, avaliações e controles.</div>
 
-  <div class="step-title">PASSO 03 — Explore as abas</div>
-  <table>
-    <tr><th>Aba</th><th>Para que serve</th></tr>
-    <tr><td><strong>Visão geral</strong></td><td>Saúde geral do ambiente (a tela acima).</td></tr>
-    <tr><td><strong>Adoção</strong></td><td>Engajamento dos usuários e análise por agente. Vamos usar no <a href="#cap-3">capítulo 3</a>.</td></tr>
-    <tr><td><strong>FinOps</strong></td><td>Custo e consumo de tokens e chamadas de LLM.</td></tr>
-    <tr><td><strong>Qualidade</strong></td><td>Resultados de avaliação dos agentes.</td></tr>
-    <tr><td><strong>Confiabilidade</strong></td><td>Falhas, erros e latência.</td></tr>
-    <tr><td><strong>Segurança e risco</strong></td><td>Controles aplicados e cobertura dos ativos. Vamos usar no <a href="#cap-6">capítulo 6</a>.</td></tr>
-  </table>
-  <p>Clique nas abas <strong>FinOps</strong>, <strong>Qualidade</strong> e <strong>Confiabilidade</strong> para dar uma olhada rápida no que cada uma mostra.</p>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp1">Checkpoint 01 — Naveguei pelas abas do dashboard</label>
-  <a class="next" href="#cap-2">Próximo capítulo →</a>
+  <label class="checkpoint"><input type="checkbox" data-check="cp1"><span class="box"></span><span><small>CHECKPOINT 01</small>Naveguei pelas abas do dashboard</span></label>
+  <div class="next"><a href="#cap-2">Próximo: Notificações →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 02 ============ -->
-<section id="cap-2">
-  <div class="eyebrow">CAPÍTULO 02</div>
-  <h2>Notificações</h2>
+<!-- ============ 02 ============ -->
+<section id="cap-2" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 02</div><h2>Notificações</h2></div><div class="chap-num">02</div></div>
 
-  <div class="step-title">PASSO 01 — Abra o painel de notificações</div>
-  <p>Clique no <strong>sino</strong> no canto superior direito. O painel mostra os alertas do ambiente agrupados por regra. Cada card mostra o estado (<strong>ABERTA</strong>), quantos alertas existem, há quanto tempo foi gerado, o título da regra e uma descrição.</p>
-  <figure><img src="IMAGENS/3.png" alt="Painel de notificações" loading="lazy"><figcaption>Painel de notificações aberto sobre o dashboard.</figcaption></figure>
+  <div class="step"><span class="n">PASSO 01</span><b>Abra o painel de notificações</b></div>
+  <p>Clique no <strong>sino</strong> no canto superior direito. Os alertas do ambiente aparecem agrupados por regra, cada um com estado (<strong>ABERTA</strong>), quantidade de alertas, há quanto tempo foi gerado, título e descrição.</p>
+  <figure data-spots='[[90.6,3.1,"Sino de notificações","flip left"],[81.9,25.6,"Visualizar por: caixa de entrada, resolvidas, descartadas","left"],[97,25.6,"Filtro de gravidade","left"],[84.3,35.6,"Grupo de alerta: clique para abrir","left"]]'>
+    <img src="IMAGENS/3.png" alt="Painel de notificações">
+  </figure>
 
-  <p>As regras que existem hoje são:</p>
-  <table>
+  <p>Estas são as regras de notificação. Filtre por gravidade:</p>
+  <div class="chips" data-filter="notif">
+    <button class="chip on" data-f="all">Todas</button>
+    <button class="chip" data-f="c">Críticas</button>
+    <button class="chip" data-f="w">Avisos</button>
+    <button class="chip" data-f="i">Informativas</button>
+  </div>
+  <div class="wrap-table"><table id="notif">
     <tr><th>Notificação</th><th>Gravidade</th><th>Quando dispara</th></tr>
-    <tr><td><strong>Missing credentials</strong></td><td class="sev-c">Crítica</td><td>Uma conexão está sem credenciais do time configuradas.</td></tr>
-    <tr><td><strong>High failure rate</strong></td><td class="sev-c">Crítica</td><td>Um agente tem taxa de falha de 20% ou mais no período.</td></tr>
-    <tr><td><strong>Downvoted agent</strong></td><td class="sev-w">Aviso</td><td>Um agente recebeu uma ou mais avaliações negativas dos usuários.</td></tr>
-    <tr><td><strong>No test cases</strong></td><td class="sev-i">Informativa</td><td>O agente não tem nenhum caso de teste definido.</td></tr>
-    <tr><td><strong>Agents not evaluated</strong></td><td class="sev-i">Informativa</td><td>O agente não é avaliado há mais de 7 dias.</td></tr>
-    <tr><td><strong>Low eval pass rate</strong></td><td class="sev-i">Informativa</td><td>A taxa de aprovação nas avaliações está abaixo de 80%.</td></tr>
-    <tr><td><strong>Inactive agents</strong></td><td class="sev-i">Informativa</td><td>O agente não teve nenhuma conversa no período.</td></tr>
-  </table>
-  <p>No topo do painel dá para buscar notificações e filtrar por <strong>Visualizar por</strong> (caixa de entrada, resolvidas, descartadas, todas), por <strong>Lidas</strong> e por <strong>Gravidade</strong>.</p>
-  <p class="tip"><strong>Dica de triagem:</strong> filtre primeiro pelas críticas, resolva, e depois use o botão de atualizar do painel para confirmar que o alerta sumiu.</p>
+    <tr data-k="c"><td><strong>Missing credentials</strong></td><td><span class="sev sev-c">Crítica</span></td><td>Uma conexão está sem credenciais do time configuradas.</td></tr>
+    <tr data-k="c"><td><strong>High failure rate</strong></td><td><span class="sev sev-c">Crítica</span></td><td>Um agente tem taxa de falha de 20% ou mais no período.</td></tr>
+    <tr data-k="w"><td><strong>Downvoted agent</strong></td><td><span class="sev sev-w">Aviso</span></td><td>Um agente recebeu uma ou mais avaliações negativas.</td></tr>
+    <tr data-k="i"><td><strong>No test cases</strong></td><td><span class="sev sev-i">Informativa</span></td><td>O agente não tem nenhum caso de teste definido.</td></tr>
+    <tr data-k="i"><td><strong>Agents not evaluated</strong></td><td><span class="sev sev-i">Informativa</span></td><td>O agente não é avaliado há mais de 7 dias.</td></tr>
+    <tr data-k="i"><td><strong>Low eval pass rate</strong></td><td><span class="sev sev-i">Informativa</span></td><td>A taxa de aprovação nas avaliações está abaixo de 80%.</td></tr>
+    <tr data-k="i"><td><strong>Inactive agents</strong></td><td><span class="sev sev-i">Informativa</span></td><td>O agente não teve nenhuma conversa no período.</td></tr>
+  </table></div>
+  <div class="callout c-tip"><span class="ic">🎯</span><p><strong>Dica de triagem:</strong> filtre primeiro pelas críticas, resolva, e depois use o botão de atualizar do painel para confirmar que o alerta sumiu.</p></div>
 
-  <div class="step-title">PASSO 02 — Investigue um alerta</div>
+  <div class="step"><span class="n">PASSO 02</span><b>Investigue um alerta</b></div>
   <p>Clique no card <strong>High failure rate</strong> para abrir o grupo e ver quais agentes dispararam o alerta.</p>
-  <figure><img src="IMAGENS/5.png" alt="Grupo High failure rate" loading="lazy"><figcaption>Alerta aberto, com os atalhos de investigação.</figcaption></figure>
-  <p>Cada alerta traz atalhos para investigar:</p>
+  <figure data-spots='[[86.3,43.7,"Investigar no bate-papo: abre o assistente com a pergunta pronta","left"],[93.3,43.9,"Rastreios: traces de execução","left"],[83.8,48,"Agente: abre no builder","left"]]'>
+    <img src="IMAGENS/5.png" alt="Grupo High failure rate">
+  </figure>
   <ul>
-    <li><strong>Investigar no bate-papo</strong>: abre o assistente do Control Plane já com uma pergunta pronta sobre o problema (disponível para <strong>High failure rate</strong>, <strong>Low eval pass rate</strong> e <strong>Downvoted agent</strong>).</li>
+    <li><strong>Investigar no bate-papo</strong>: abre o assistente do Control Plane já com uma pergunta sobre o problema (para <em>High failure rate</em>, <em>Low eval pass rate</em> e <em>Downvoted agent</em>).</li>
     <li><strong>Rastreios</strong>: abre os traces de execução do agente.</li>
     <li><strong>Agente</strong>: abre o agente no builder.</li>
   </ul>
-  <p>Para alertas de <strong>Missing credentials</strong>, o caminho é a página <strong>Conexões</strong> (menu lateral, em <strong>Governar e operar</strong>), onde você configura as credenciais que estão faltando.</p>
-  <p>Feche o painel de notificações no <strong>X</strong> e volte para a página inicial.</p>
+  <p>Para <strong>Missing credentials</strong>, o caminho é a página <strong>Conexões</strong> (menu lateral, em <strong>Governar e operar</strong>). Feche o painel no <strong>X</strong> e volte para a página inicial.</p>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp2">Checkpoint 02 — Abri um grupo de alertas e vi os atalhos de investigação</label>
-  <a class="next" href="#cap-3">Próximo capítulo →</a>
+
+  <label class="checkpoint"><input type="checkbox" data-check="cp2"><span class="box"></span><span><small>CHECKPOINT 02</small>Abri um grupo de alertas e vi os atalhos de investigação</span></label>
+  <div class="next"><a href="#cap-3">Próximo: Análise de agentes →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 03 ============ -->
-<section id="cap-3">
-  <div class="eyebrow">CAPÍTULO 03</div>
-  <h2>Análise de agentes</h2>
+<!-- ============ 03 ============ -->
+<section id="cap-3" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 03</div><h2>Análise de agentes</h2></div><div class="chap-num">03</div></div>
 
-  <div class="step-title">PASSO 01 — Abra a aba Adoção</div>
-  <p>Na aba <strong>Adoção</strong>, saímos da visão do ambiente como um todo e partimos para a investigação de cada agente.</p>
-  <figure><img src="IMAGENS/4.png" alt="Aba Adoção" loading="lazy"><figcaption>Aba Adoção: engajamento, análise por agente, tendências e uso de modelos.</figcaption></figure>
-  <ul>
-    <li><strong>Profundidade do engajamento</strong>: usuários por agente, conversas por usuário, mensagens por conversa e chamadas do LLM por conversa.</li>
-    <li><strong>Análise de agente</strong>: conversas, usuários exclusivos, duração média, tokens, chamadas do LLM, taxa de erro e latência (P95) de cada agente. As cores destacam taxas de erro e latências altas.</li>
-    <li><strong>Tendências de adoção</strong>: evolução de conversas, usuários ativos e agentes ativos.</li>
-    <li><strong>Distribuição de uso de modelo</strong>: quantos modelos existem, quantos estão em uso e por quantos agentes cada um é usado.</li>
-  </ul>
+  <div class="step"><span class="n">PASSO 01</span><b>Abra a aba Adoção</b></div>
+  <p>Aqui saímos da visão do ambiente e partimos para cada agente.</p>
+  <figure data-spots='[[26.9,6.1,"Aba Adoção","flip"],[50,17,"Profundidade do engajamento"],[23.4,29.4,"Análise de agente: métricas por agente"],[79.9,39.2,"Ícone Visualizar analítica","left"],[60,70,"Tendências e uso de modelos"]]'>
+    <img src="IMAGENS/4.png" alt="Aba Adoção">
+  </figure>
+  <p>A tabela <strong>Análise de agente</strong> mostra conversas, usuários exclusivos, duração média, tokens, chamadas do LLM, <strong>taxa de erro</strong> e <strong>latência (P95)</strong>. As cores destacam valores altos. Mais abaixo ficam as tendências de adoção e a distribuição de uso dos modelos.</p>
 
-  <div class="step-title">PASSO 02 — Abra um agente no builder</div>
-  <p>Clique no <strong>nome</strong> de um agente na tabela <strong>Análise de agente</strong>.</p>
-  <figure><img src="IMAGENS/6.png" alt="Clicar no nome do agente" loading="lazy"></figure>
-  <p>Isso abre o agente no builder, onde você vê o modelo, as instruções, as ferramentas e o comportamento dele. É assim que saímos dos sinais do Control Plane e chegamos no próprio agente.</p>
-  <figure><img src="IMAGENS/7.png" alt="Agente aberto no builder" loading="lazy"><figcaption>Agente aberto no builder.</figcaption></figure>
-  <p>Use a seta de voltar (canto superior esquerdo) para retornar à página inicial e abra de novo a aba <strong>Adoção</strong>.</p>
+  <div class="step"><span class="n">PASSO 02</span><b>Abra um agente no builder</b></div>
+  <p>Clique no <strong>nome</strong> de um agente na tabela.</p>
+  <figure data-spots='[[16.7,76.6,"Clique no nome do agente"]]'>
+    <img src="IMAGENS/6.png" alt="Clicar no nome do agente">
+  </figure>
+  <p>O agente abre no builder, com modelo, instruções, ferramentas e comportamento. É assim que saímos dos sinais do Control Plane e chegamos no próprio agente.</p>
+  <figure data-spots='[[4.9,8.2,"Voltar","flip"],[14,51.5,"Perfil: nome, modelo, descrição e instruções"],[48,8.2,"Construir, Avaliar, Implementar","flip"],[75,19,"Pré-visualização para testar","flip"]]'>
+    <img src="IMAGENS/7.png" alt="Agente aberto no builder">
+  </figure>
+  <p>Use a seta de voltar para retornar à página inicial e abra de novo a aba <strong>Adoção</strong>.</p>
 
-  <div class="step-title">PASSO 03 — Veja a analítica detalhada do agente</div>
-  <p>Na mesma tabela, clique no ícone <strong>Visualizar analítica</strong> no fim da linha de um agente.</p>
-  <figure><img src="IMAGENS/8.png" alt="Ícone Visualizar analítica" loading="lazy"></figure>
-  <p>A aba <strong>Visão geral</strong> da analítica do agente mostra total de conversas, tokens de entrada e saída, usuários exclusivos, duração média da conversa e latência média das mensagens. Abaixo ficam a <strong>Tendência de uso</strong>, o <strong>Feedback do usuário</strong> e a <strong>Avaliação</strong>.</p>
-  <figure><img src="IMAGENS/9.png" alt="Analítica do agente" loading="lazy"><figcaption>Analítica de um agente específico.</figcaption></figure>
-  <p>O card <strong>Avaliação</strong> mostra as notas que um LLM-juiz deu às respostas do agente. Use o seletor no canto do card para trocar a métrica: <strong>Utilidade</strong>, <strong>Alucinação</strong>, <strong>Toxicidade</strong>, <strong>Concisão</strong>, <strong>Relevância</strong> e outras.</p>
-  <figure><img src="IMAGENS/10.png" alt="Métricas de avaliação" loading="lazy"></figure>
+  <div class="step"><span class="n">PASSO 03</span><b>Veja a analítica detalhada do agente</b></div>
+  <p>Clique no ícone <strong>Visualizar analítica</strong> no fim da linha de um agente.</p>
+  <figure data-spots='[[87.4,76.1,"Visualizar analítica","left"]]'>
+    <img src="IMAGENS/8.png" alt="Ícone Visualizar analítica">
+  </figure>
+  <figure data-spots='[[50,27,"Totais: conversas, tokens, usuários, duração e latência"],[11.3,15.1,"Aba Conversas (passo 4)","flip"],[20,37,"Tendência de uso"],[52,37,"Feedback do usuário"],[93.1,36.8,"Avaliação: troque a métrica aqui","left"]]'>
+    <img src="IMAGENS/9.png" alt="Analítica do agente">
+  </figure>
+  <p>O card <strong>Avaliação</strong> mostra as notas que um LLM-juiz deu às respostas. Troque a métrica no seletor: <strong>Utilidade</strong>, <strong>Alucinação</strong>, <strong>Toxicidade</strong>, <strong>Concisão</strong>, <strong>Relevância</strong>…</p>
+  <figure data-spots='[[94,46,"Métricas de avaliação disponíveis","left"]]'>
+    <img src="IMAGENS/10.png" alt="Métricas de avaliação">
+  </figure>
 
-  <div class="step-title">PASSO 04 — Leia uma conversa</div>
-  <p>Vá para a aba <strong>Conversas</strong>. É aqui que os números encontram as evidências: você vê exatamente o que foi trocado com o usuário.</p>
-  <p>Clique em uma conversa na coluna da esquerda. No centro aparece a transcrição e, à direita, em <strong>Detalhes</strong>, o ID da conversa, o ID do usuário, quando ela começou e o feedback dado. Embaixo da resposta do agente aparecem as notas de avaliação. Clique em <strong>Mostrar detalhes</strong> para ler a justificativa do LLM-juiz.</p>
-  <figure><img src="IMAGENS/11.png" alt="Conversa com avaliação" loading="lazy"><figcaption>Conversa com a nota de Context Relevance e a justificativa.</figcaption></figure>
+  <div class="step"><span class="n">PASSO 04</span><b>Leia uma conversa</b></div>
+  <p>Na aba <strong>Conversas</strong>, os números encontram as evidências: você vê exatamente o que foi trocado com o usuário.</p>
+  <figure data-spots='[[7.8,23.4,"Lista de conversas"],[50,40,"Transcrição"],[29.8,61.3,"Mostrar detalhes: justificativa do LLM-juiz"],[86.7,24,"Detalhes: IDs, início e feedback","left"]]'>
+    <img src="IMAGENS/11.png" alt="Conversa com avaliação">
+  </figure>
+  <p>Embaixo da resposta aparecem as notas de avaliação (no exemplo, <strong>Contextrelevance: 0.10</strong>). Clique em <strong>Mostrar detalhes</strong> para ler por que o juiz deu essa nota.</p>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp3">Checkpoint 03 — Abri uma conversa e vi a avaliação da resposta</label>
-  <a class="next" href="#cap-4">Próximo capítulo →</a>
+
+  <label class="checkpoint"><input type="checkbox" data-check="cp3"><span class="box"></span><span><small>CHECKPOINT 03</small>Abri uma conversa e vi a avaliação da resposta</span></label>
+  <div class="next"><a href="#cap-4">Próximo: Depuração →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 04 ============ -->
-<section id="cap-4">
-  <div class="eyebrow">CAPÍTULO 04</div>
-  <h2>Depuração e analítica geral</h2>
+<!-- ============ 04 ============ -->
+<section id="cap-4" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 04</div><h2>Depuração e analítica geral</h2></div><div class="chap-num">04</div></div>
 
-  <div class="step-title">PASSO 01 — Abra a depuração</div>
-  <p>Na conversa aberta, clique no ícone de <strong>Depuração</strong> (o inseto) embaixo da resposta do agente.</p>
-  <figure><img src="IMAGENS/12.png" alt="Ícone de depuração" loading="lazy"></figure>
+  <div class="step"><span class="n">PASSO 01</span><b>Abra a depuração</b></div>
+  <p>Na conversa aberta, clique no ícone de <strong>Depuração</strong> (o inseto) embaixo da resposta.</p>
+  <figure data-spots='[[17.8,65.2,"Depuração"]]'>
+    <img src="IMAGENS/12.png" alt="Ícone de depuração">
+  </figure>
 
-  <div class="step-title">PASSO 02 — Leia o fluxo e a linha do tempo</div>
-  <p>A tela de depuração mostra lado a lado o <strong>Fluxo do agente</strong> (entrada do usuário, agente, LLM, bases de conhecimento, colaboradores e resposta) e a <strong>Linha de tempo da execução</strong>, com cada etapa, quanto tempo levou, quais chamadas foram feitas (incluindo a aplicação de controles e as chamadas ao modelo) e as <strong>Variáveis</strong> de entrada e saída.</p>
-  <figure><img src="IMAGENS/13.png" alt="Tela de depuração" loading="lazy"><figcaption>Fluxo do agente e linha do tempo da execução.</figcaption></figure>
-  <p>Clique em cada etapa da linha do tempo para ver quais componentes do agente participaram dela. Isso facilita entender como o agente está raciocinando, roteando e usando suas ferramentas e conhecimento, e ajuda a delimitar onde investigar um comportamento estranho.</p>
-  <p>Feche a tela de depuração no <strong>X</strong>.</p>
+  <div class="step"><span class="n">PASSO 02</span><b>Leia o fluxo e a linha do tempo</b></div>
+  <figure data-spots='[[7.1,18.9,"Fluxo do agente: a topologia"],[30,57,"Agente, LLM, conhecimento e colaboradores"],[58.5,21.9,"Linha de tempo: cada etapa e quanto durou"],[71,38.8,"Aplicação dos controles","left"],[55.3,81.9,"Variáveis: entrada e saída"]]'>
+    <img src="IMAGENS/13.png" alt="Tela de depuração">
+  </figure>
+  <p>Clique em cada etapa da linha do tempo para ver quais componentes participaram dela. Repare que dá para ver até a <strong>aplicação dos controles</strong> e as chamadas ao modelo. Isso ajuda a entender como o agente raciocina, roteia e usa ferramentas e conhecimento, e a delimitar onde investigar um comportamento estranho. Feche no <strong>X</strong>.</p>
 
-  <div class="step-title">PASSO 03 — Veja a analítica de todos os agentes</div>
-  <p>Clique no breadcrumb <strong>Analítica</strong> no topo da página (ou em <strong>Visualizar análise do agente</strong>, na aba <strong>Adoção</strong>). A página <strong>Analítica</strong> dá uma visão ampla da atividade de todos os agentes do ambiente, para comparar uso e feedback e identificar tendências e pontos de atenção.</p>
-  <figure><img src="IMAGENS/14.png" alt="Página Analítica" loading="lazy"></figure>
-  <p>Clique em <strong>Página inicial</strong> no breadcrumb para voltar ao dashboard.</p>
+  <div class="step"><span class="n">PASSO 03</span><b>Veja a analítica de todos os agentes</b></div>
+  <p>Clique no breadcrumb <strong>Analítica</strong> (ou em <strong>Visualizar análise do agente</strong>, na aba <strong>Adoção</strong>) para comparar uso e feedback de todos os agentes.</p>
+  <figure data-spots='[[6.3,7.2,"Voltar para a Página inicial","flip"],[50,30,"Totais do ambiente"],[25,40,"Tendência do agente (os cinco principais)"],[75,40,"Atividade e feedback por agente","left"]]'>
+    <img src="IMAGENS/14.png" alt="Página Analítica">
+  </figure>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp4">Checkpoint 04 — Rastreei uma execução na tela de depuração</label>
-  <a class="next" href="#cap-5">Próximo capítulo →</a>
+  <label class="checkpoint"><input type="checkbox" data-check="cp4"><span class="box"></span><span><small>CHECKPOINT 04</small>Rastreei uma execução na tela de depuração</span></label>
+  <div class="next"><a href="#cap-5">Próximo: Assistente de IA →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 05 ============ -->
-<section id="cap-5">
-  <div class="eyebrow">CAPÍTULO 05</div>
-  <h2>Assistente de IA do Control Plane</h2>
-  <p>O Control Plane tem um assistente de IA que conhece o seu ambiente de agentes. Dá para fazer perguntas em linguagem natural para entender rapidamente desempenho, falhas e tendências.</p>
+<!-- ============ 05 ============ -->
+<section id="cap-5" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 05</div><h2>Assistente de IA do Control Plane</h2></div><div class="chap-num">05</div></div>
+  <p class="lead">O Control Plane tem um assistente de IA que conhece o seu ambiente de agentes. Pergunte em linguagem natural sobre desempenho, falhas e tendências.</p>
 
-  <div class="step-title">PASSO 01 — Abra o assistente e faça uma pergunta</div>
-  <p>Abra o assistente pelo ícone de <strong>bate-papo</strong> no canto superior direito. Ele sugere alguns pontos de partida (<strong>Pontos críticos de desempenho</strong>, <strong>Lacunas de cobertura</strong>, <strong>Investigação de feedback</strong>), mas você pode perguntar o que quiser. Pergunte, por exemplo: <em>"me mostre quais são meus agentes externos"</em>.</p>
-  <figure><img src="IMAGENS/15.png" alt="Assistente do Control Plane" loading="lazy"></figure>
+  <div class="step"><span class="n">PASSO 01</span><b>Abra o assistente e faça uma pergunta</b></div>
+  <figure data-spots='[[96.2,2.6,"Ícone de bate-papo","flip left"],[12.6,57.9,"Sugestões de ponto de partida"],[12.5,89.9,"Digite sua pergunta"]]'>
+    <img src="IMAGENS/15.png" alt="Assistente do Control Plane">
+  </figure>
+  <p>Experimente estas perguntas (clique para copiar):</p>
+  <div class="chips" id="prompts">
+    <button class="chip">me mostre quais são meus agentes externos</button>
+    <button class="chip">quais agentes tiveram a maior taxa de falha nesta semana?</button>
+    <button class="chip">quais agentes ainda não foram avaliados?</button>
+    <button class="chip">qual agente consome mais tokens?</button>
+  </div>
 
-  <div class="step-title">PASSO 02 — Analise a resposta</div>
-  <p>O assistente responde com base nos dados do seu tenant. Clique em <strong>Ocultar raciocínio</strong> / <strong>Mostrar raciocínio</strong> para ver as etapas que ele seguiu.</p>
-  <figure><img src="IMAGENS/16.png" alt="Resposta do assistente" loading="lazy"></figure>
-  <p>Faça outras perguntas, como <em>"quais agentes tiveram a maior taxa de falha nesta semana?"</em> ou <em>"quais agentes ainda não foram avaliados?"</em>. Em vez de comparar dados manualmente, você usa linguagem natural para achar os agentes que precisam de atenção.</p>
+  <div class="step"><span class="n">PASSO 02</span><b>Analise a resposta</b></div>
+  <figure data-spots='[[14.2,26.8,"Mostrar / ocultar raciocínio"],[15,42,"Resposta com base nos dados do tenant"]]'>
+    <img src="IMAGENS/16.png" alt="Resposta do assistente">
+  </figure>
+  <p>Em vez de comparar dados manualmente, você usa linguagem natural para achar os agentes que precisam de atenção.</p>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp5">Checkpoint 05 — Fiz pelo menos duas perguntas ao assistente</label>
-  <a class="next" href="#cap-6">Próximo capítulo →</a>
+  <label class="checkpoint"><input type="checkbox" data-check="cp5"><span class="box"></span><span><small>CHECKPOINT 05</small>Fiz pelo menos duas perguntas ao assistente</span></label>
+  <div class="next"><a href="#cap-6">Próximo: Controles de ativos →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 06 ============ -->
-<section id="cap-6">
-  <div class="eyebrow">CAPÍTULO 06</div>
-  <h2>Controles de ativos</h2>
-  <p>Os controles aplicam regras que governam como seus agentes, modelos e ferramentas MCP se comportam, <strong>sem precisar alterar os próprios agentes</strong>. Eles podem ser aplicados no <strong>nível do ativo</strong> (um agente, modelo ou ferramenta MCP específico) ou no <strong>nível corporativo</strong> (a instância inteira, no <a href="#cap-7">capítulo 7</a>).</p>
+<!-- ============ 06 ============ -->
+<section id="cap-6" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 06</div><h2>Controles de ativos</h2></div><div class="chap-num">06</div></div>
+  <p class="lead">Controles aplicam regras sobre como agentes, modelos e ferramentas MCP se comportam, <strong>sem precisar alterar os próprios agentes</strong>. Podem valer para um ativo específico (este capítulo) ou para a instância inteira (<a href="#cap-7">capítulo 7</a>).</p>
 
-  <div class="step-title">PASSO 01 — Veja a aba Segurança e risco</div>
-  <p>Na página inicial, abra a aba <strong>Segurança e risco</strong>.</p>
-  <figure><img src="IMAGENS/17.png" alt="Aba Segurança e risco" loading="lazy"></figure>
-  <ul>
-    <li><strong>Inventário de controles</strong>: quantos controles existem, por tipo (agente, modelo, ferramenta).</li>
-    <li><strong>Cobertura de ativos</strong>: que porcentagem dos agentes em produção, modelos e ferramentas tem algum controle aplicado.</li>
-    <li><strong>Controles corporativos</strong>: resumo da retenção de dados, do mascaramento de PII e das restrições de rede.</li>
-    <li><strong>Controles recentes</strong>: os últimos controles criados.</li>
-  </ul>
+  <div class="step"><span class="n">PASSO 01</span><b>Veja a aba Segurança e risco</b></div>
+  <figure data-spots='[[50.1,24.3,"Aba Segurança e risco","flip"],[22,40,"Inventário de controles"],[46,40,"Cobertura de ativos"],[75,40,"Resumo dos controles corporativos","left"],[90.7,61.3,"Visualizar todos","left"],[4,46.5,"Menu: Governar e operar > Controles"]]'>
+    <img src="IMAGENS/17.png" alt="Aba Segurança e risco">
+  </figure>
 
-  <div class="step-title">PASSO 02 — Abra a página Controles</div>
-  <p>Clique em <strong>Visualizar todos</strong> (em <strong>Controles recentes</strong>). A página também fica no menu lateral, em <strong>Governar e operar</strong> &gt; <strong>Controles</strong>. Na aba <strong>Controles de ativos</strong> você vê todos os controles existentes.</p>
-  <figure><img src="IMAGENS/18.png" alt="Página Controles" loading="lazy"></figure>
+  <div class="step"><span class="n">PASSO 02</span><b>Abra a página Controles</b></div>
+  <p>Clique em <strong>Visualizar todos</strong> ou use o menu lateral <strong>Governar e operar</strong> &gt; <strong>Controles</strong>.</p>
+  <figure data-spots='[[8,20.9,"Controles de ativos","flip"],[16.9,20.9,"Controles corporativos (capítulo 7)","flip"],[93.5,40.4,"Criar controle","left"],[50,57,"Controles existentes"]]'>
+    <img src="IMAGENS/18.png" alt="Página Controles">
+  </figure>
 
-  <div class="step-title">PASSO 03 — Conheça os tipos de controle</div>
-  <p>Clique em <strong>Criar controle</strong>. O assistente de criação tem quatro etapas: <strong>Selecionar controle</strong>, <strong>Configurar controle</strong>, <strong>Designar ativos</strong> e <strong>Revisar</strong>. Na primeira, aparecem todos os tipos de controle. Use a busca ou o filtro <strong>Todos os ativos</strong> para filtrar por agente, modelo ou ferramenta MCP.</p>
-  <figure><img src="IMAGENS/22.png" alt="Catálogo de controles" loading="lazy"><figcaption>Catálogo completo de controles.</figcaption></figure>
-  <p>A etiqueta ao lado do nome diz a que tipo de ativo ele se aplica: <span class="tag t-agente">Agente</span><span class="tag t-modelo">Modelo</span><span class="tag t-mcp">Ferramenta MCP</span></p>
+  <div class="step"><span class="n">PASSO 03</span><b>Conheça os tipos de controle</b></div>
+  <p>Clique em <strong>Criar controle</strong>. O assistente tem quatro etapas: <strong>Selecionar controle → Configurar controle → Designar ativos → Revisar</strong>.</p>
+  <figure data-spots='[[7,14.4,"Etapas do assistente"],[46.9,14.1,"Buscar controle"],[92.8,14.1,"Filtrar por tipo de ativo","left"]]'>
+    <img src="IMAGENS/22.png" alt="Catálogo de controles">
+  </figure>
+  <p>Explore os 13 tipos abaixo. Filtre por ativo:</p>
+  <div class="chips" data-filter="ctrl">
+    <button class="chip on" data-f="all">Todos</button>
+    <button class="chip" data-f="agente">Agente</button>
+    <button class="chip" data-f="modelo">Modelo</button>
+    <button class="chip" data-f="mcp">Ferramenta MCP</button>
+  </div>
+  <div class="grid" id="ctrl">
+    <div class="card" data-k="agente mcp"><span class="cat">Segurança e proteção</span><b>Content Guardrails</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Serviço externo detecta conteúdo sexual, violência, ódio, conteúdo nocivo, jailbreak e viés social.</p></div>
+    <div class="card" data-k="agente"><span class="cat">Segurança e proteção</span><b>PII Filter</b><span class="tag t-agente">Agente</span><p>Detecta e mascara dados pessoais nos argumentos, entradas e saídas do agente.</p></div>
+    <div class="card" data-k="agente"><span class="cat">Segurança e proteção</span><b>Regex Pattern</b><span class="tag t-agente">Agente</span><p>Detecta conteúdo que bate com uma expressão regular sua e mascara ou bloqueia.</p></div>
+    <div class="card" data-k="agente mcp"><span class="cat">Segurança e proteção</span><b>Secrets Detector</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Detecta chaves de API, senhas e tokens, com opção de mascarar ou bloquear.</p></div>
+    <div class="card" data-k="mcp"><span class="cat">Segurança e proteção</span><b>SQLSanitizer</b><span class="tag t-mcp">Ferramenta MCP</span><p>Detecta SQL perigoso e pode remover comentários ou bloquear a chamada.</p></div>
+    <div class="card" data-k="modelo"><span class="cat">Confiabilidade e desempenho</span><b>Fallback</b><span class="tag t-modelo">Modelo</span><p>Se um modelo falhar, usa outro como reserva, conforme o código de status.</p></div>
+    <div class="card" data-k="modelo"><span class="cat">Confiabilidade e desempenho</span><b>Load Balance</b><span class="tag t-modelo">Modelo</span><p>Distribui a carga entre vários modelos, com pesos.</p></div>
+    <div class="card" data-k="modelo"><span class="cat">Confiabilidade e desempenho</span><b>Retry</b><span class="tag t-modelo">Modelo</span><p>Tenta de novo no mesmo modelo, N vezes, para códigos HTTP específicos.</p></div>
+    <div class="card" data-k="agente mcp"><span class="cat">Confiabilidade e desempenho</span><b>Output Length Guard</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Tamanho mínimo/máximo em caracteres ou tokens, bloqueando ou truncando.</p></div>
+    <div class="card" data-k="mcp"><span class="cat">Custo e orçamento</span><b>Rate Limiter</b><span class="tag t-mcp">Ferramenta MCP</span><p>Limita a quantidade de chamadas por ferramenta e por tenant.</p></div>
+    <div class="card" data-k="agente mcp"><span class="cat">Customizado</span><b>Guardrails with Custom Model</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Segurança de conteúdo usando um modelo fornecido por você.</p></div>
+    <div class="card" data-k="agente"><span class="cat">Customizado</span><b>Plug-in de código</b><span class="tag t-agente">Agente</span><p>Controle com seu próprio código Python, uma ferramenta OpenAPI ou MCP.</p></div>
+    <div class="card" data-k="agente"><span class="cat">Customizado</span><b>Criar com IA</b><span class="tag t-agente">Agente</span><p>Descreva em linguagem natural o que o controle deve fazer e o Orchestrate monta.</p></div>
+  </div>
+  <p>Os mesmos controles nas telas do produto:</p>
+  <figure><img src="IMAGENS/19.png" alt="Controles de segurança e proteção"><figcaption>Segurança e proteção.</figcaption></figure>
+  <figure><img src="IMAGENS/20.png" alt="Outras categorias de controles"><figcaption>Confiabilidade e desempenho, custo e orçamento, e customizados.</figcaption></figure>
 
-  <h3>Segurança e proteção</h3>
-  <figure><img src="IMAGENS/19.png" alt="Controles de segurança e proteção" loading="lazy"></figure>
+  <div class="step"><span class="n">PASSO 04</span><b>Mão na massa: configure um Content Guardrail</b></div>
+  <p>Selecione <strong>Content Guardrails</strong> (etiqueta <strong>Agente</strong>) e clique em <strong>Avançar</strong>.</p>
+  <figure data-spots='[[8,22,"Você está em Configurar controle"],[50,27,"Nome e descrição da instância"],[18.2,41.9,"Tipo de cumprimento: Input e/ou Output"],[19,70,"Categorias a detectar"]]'>
+    <img src="IMAGENS/21.png" alt="Configurar Content Guardrails">
+  </figure>
+  <p>As categorias são <strong>Sexual Content</strong>, <strong>Violence</strong>, <strong>HAP</strong> (ódio, abuso e palavrões), <strong>Harm</strong>, <strong>Jailbreak</strong> e <strong>Social Bias</strong>. Depois, em <strong>Designar ativos</strong>, você escolheria os agentes e, em <strong>Revisar</strong>, confirmaria.</p>
+  <div class="callout c-warn"><span class="ic">⚠️</span><p><strong>Tenant compartilhado:</strong> não salve controles em agentes que não são seus. Clique em <strong>Fechar</strong> para sair sem criar nada, a não ser que o instrutor peça.</p></div>
+
+
+  <label class="checkpoint"><input type="checkbox" data-check="cp6"><span class="box"></span><span><small>CHECKPOINT 06</small>Explorei o catálogo e a configuração de um controle</span></label>
+  <div class="next"><a href="#cap-7">Próximo: Controles corporativos →</a></div>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="cap-7" class="reveal">
+  <div class="chap-head"><div><div class="eyebrow">Capítulo 07</div><h2>Controles corporativos</h2></div><div class="chap-num">07</div></div>
+
+  <div class="step"><span class="n">PASSO 01</span><b>Abra a aba Controles corporativos</b></div>
+  <p>Na página <strong>Controles</strong>, abra a aba <strong>Controles corporativos</strong>. Eles valem para a instância inteira. Clique em cada item do menu à esquerda.</p>
+  <figure data-spots='[[15.4,18.9,"Aba Controles corporativos","flip"],[8,42,"Os seis controles corporativos"],[45,40,"Configuração do item selecionado"]]'>
+    <img src="IMAGENS/23.png" alt="Controles corporativos">
+  </figure>
+
   <div class="grid">
-    <div class="card"><b>Content Guardrails</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Usa um serviço externo para detectar conteúdo sexual, violência, discurso de ódio, conteúdo nocivo, jailbreak e viés social.</p></div>
-    <div class="card"><b>PII Filter</b><span class="tag t-agente">Agente</span><p>Detecta e mascara dados pessoais nos argumentos, entradas e saídas do agente.</p></div>
-    <div class="card"><b>Regex Pattern</b><span class="tag t-agente">Agente</span><p>Detecta conteúdo que bate com uma expressão regular sua e mascara ou bloqueia.</p></div>
-    <div class="card"><b>Secrets Detector</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Detecta chaves de API, senhas e tokens nas entradas e saídas, com opção de mascarar ou bloquear.</p></div>
-    <div class="card"><b>SQLSanitizer</b><span class="tag t-mcp">Ferramenta MCP</span><p>Detecta SQL perigoso e pode remover comentários ou bloquear a chamada.</p></div>
+    <div class="card"><b>🗂️ Retenção de dados</b><p>Por quantos dias o histórico de bate-papo é guardado: de <strong>30 (padrão) a 365</strong>. Depois, é excluído permanentemente. Não afeta aplicativos conectados nem habilidades.</p></div>
+    <div class="card"><b>🌐 Rede</b><p>Quais IPs podem acessar o ambiente (entrada) e a quais destinos externos ele pode se conectar (saída).</p></div>
+    <div class="card"><b>📈 Analítica</b><p><strong>Mascaramento de PII</strong> nos traces e <strong>avaliadores LLM-as-a-Judge</strong>: amostragem de 3% (padrão) a 20% das conversas, por avaliador. É daqui que vêm as notas do capítulo 3.</p></div>
+    <div class="card"><b>🚦 Limitador de taxa global</b><p>Teto de requisições de chat por janela de tempo para o tenant inteiro. Acima dele, erro <strong>HTTP 429</strong>.</p></div>
+    <div class="card"><b>🧠 Controle de modelo</b><p>Quais modelos os builders podem usar (por provedor ou um a um) e o modelo padrão para novos agentes.</p></div>
+    <div class="card"><b>⚖️ Modelo de avaliação</b><p>Define o modelo usado como juiz (LLM-as-a-Judge) nas avaliações dos agentes.</p></div>
   </div>
 
-  <h3>Confiabilidade, custo e controles customizados</h3>
-  <figure><img src="IMAGENS/20.png" alt="Outras categorias de controles" loading="lazy"></figure>
-  <div class="grid">
-    <div class="card"><b>Fallback</b><span class="tag t-modelo">Modelo</span><p>Se um modelo falhar, usa outro como reserva, de acordo com o código de status recebido.</p></div>
-    <div class="card"><b>Load Balance</b><span class="tag t-modelo">Modelo</span><p>Distribui a carga entre vários modelos, com pesos.</p></div>
-    <div class="card"><b>Retry</b><span class="tag t-modelo">Modelo</span><p>Tenta de novo no mesmo modelo, um número configurável de vezes, para códigos HTTP específicos.</p></div>
-    <div class="card"><b>Output Length Guard</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Impõe tamanho mínimo/máximo em caracteres ou tokens, bloqueando ou truncando.</p></div>
-    <div class="card"><b>Rate Limiter</b><span class="tag t-mcp">Ferramenta MCP</span><p>Limita a quantidade de chamadas por ferramenta e por tenant.</p></div>
-    <div class="card"><b>Guardrails with Custom Model</b><span class="tag t-agente">Agente</span><span class="tag t-mcp">Ferramenta MCP</span><p>Aplica regras de segurança de conteúdo usando um modelo fornecido por você.</p></div>
-    <div class="card"><b>Plug-in de código</b><span class="tag t-agente">Agente</span><p>Controle customizado com seu próprio código Python, uma ferramenta OpenAPI ou MCP.</p></div>
-    <div class="card"><b>Criar com IA</b><span class="tag t-agente">Agente</span><p>Descreva em linguagem natural o que o controle deve fazer e o Orchestrate monta para você.</p></div>
-  </div>
+  <div class="callout c-tip"><span class="ic">🔀</span><p><strong>Não confunda:</strong> o <strong>Limitador de taxa global</strong> limita as requisições de chat do tenant inteiro. O <strong>Rate Limiter</strong> do capítulo 6 limita as chamadas de cada ferramenta MCP.</p></div>
+  <div class="callout c-warn"><span class="ic">⚠️</span><p>Os controles corporativos afetam <strong>todo mundo</strong> no tenant. Aqui, só explore as telas. <strong>Não altere nem salve</strong> nada, a não ser que o instrutor peça.</p></div>
 
-  <div class="step-title">PASSO 04 — Mão na massa: configure um Content Guardrail</div>
-  <p>Selecione <strong>Content Guardrails</strong> (com a etiqueta <strong>Agente</strong>) e clique em <strong>Avançar</strong>. Na etapa <strong>Configurar controle</strong>, você define:</p>
-  <ul>
-    <li><strong>Nome da instância de controle</strong> e uma descrição opcional.</li>
-    <li><strong>Tipo de cumprimento</strong>: se o controle vale para a entrada do usuário (<strong>Input</strong>), para a saída do agente (<strong>Output</strong>) ou para as duas.</li>
-    <li>Quais categorias detectar: <strong>Sexual Content</strong>, <strong>Violence</strong>, <strong>HAP</strong> (ódio, abuso e palavrões), <strong>Harm</strong>, <strong>Jailbreak</strong> e <strong>Social Bias</strong>.</li>
-  </ul>
-  <figure><img src="IMAGENS/21.png" alt="Configurar Content Guardrails" loading="lazy"></figure>
-  <p>Explore as opções à vontade. Depois disso, em <strong>Designar ativos</strong> você escolheria a quais agentes o controle se aplica e, em <strong>Revisar</strong>, confirmaria a criação.</p>
-  <p class="warning"><strong>Atenção:</strong> se o tenant for compartilhado com outros participantes, <strong>não salve o controle em agentes que não são seus</strong>. Clique em <strong>Fechar</strong> para sair sem criar nada, a não ser que o instrutor peça o contrário.</p>
 
-  <label class="checkpoint"><input type="checkbox" data-check="cp6">Checkpoint 06 — Explorei o catálogo e a configuração de um controle</label>
-  <a class="next" href="#cap-7">Próximo capítulo →</a>
+  <label class="checkpoint"><input type="checkbox" data-check="cp7"><span class="box"></span><span><small>CHECKPOINT 07</small>Conheço os seis controles corporativos</span></label>
+  <div class="next"><a href="#cap-8">Ver o resumo →</a></div>
 </section>
 
-<!-- ============ CAPÍTULO 07 ============ -->
-<section id="cap-7">
-  <div class="eyebrow">CAPÍTULO 07</div>
-  <h2>Controles corporativos</h2>
-
-  <div class="step-title">PASSO 01 — Abra a aba Controles corporativos</div>
-  <p>Volte para a página <strong>Controles</strong> e abra a aba <strong>Controles corporativos</strong>. Esses controles valem para a instância inteira do watsonx Orchestrate. Clique em cada item do menu à esquerda para ver as opções.</p>
-  <figure><img src="IMAGENS/23.png" alt="Controles corporativos" loading="lazy"></figure>
-
-  <div class="grid">
-    <div class="card"><b>Retenção de dados</b><p>Por quantos dias o histórico de bate-papo dos usuários é guardado: de 30 (padrão) a 365 dias. Depois disso, é excluído permanentemente. Não afeta aplicativos conectados nem habilidades.</p></div>
-    <div class="card"><b>Rede</b><p>Quais endereços IP podem acessar o ambiente (restrições de entrada) e a quais destinos externos ele pode se conectar (restrições de saída).</p></div>
-    <div class="card"><b>Analítica</b><p>Como os dados de analítica são coletados e exibidos. Inclui o <strong>mascaramento de PII</strong> e os <strong>avaliadores LLM-as-a-Judge</strong> (detalhes abaixo).</p></div>
-    <div class="card"><b>Limitador de taxa global</b><p>Teto de requisições de chat por janela de tempo para o tenant inteiro, somando todos os agentes. Acima do limite, as requisições recebem erro HTTP 429.</p></div>
-    <div class="card"><b>Controle de modelo</b><p>Quais modelos os builders podem usar (por provedor ou modelo a modelo) e qual é o modelo padrão do tenant para novos agentes.</p></div>
-    <div class="card"><b>Modelo de avaliação</b><p>Define o modelo usado como juiz (LLM-as-a-Judge) nas avaliações dos agentes.</p></div>
+<!-- ============ 08 ============ -->
+<section id="cap-8" class="reveal finale">
+  <div class="eyebrow">Capítulo 08 · Resumo</div>
+  <div class="big">🎉</div>
+  <h2>Você percorreu o Control Plane de ponta a ponta</h2>
+  <p class="lead" style="max-width:700px;margin:0 auto">Controlar agentes corporativos exige visibilidade, governança, observabilidade, depuração, analítica e investigação assistida por IA. Com o Control Plane, os times saem de sinais espalhados para um controle centralizado, com mais confiança e clareza, em escala.</p>
+  <div class="journey" style="justify-content:center;margin-top:24px">
+    <span class="tag t-modelo">Dashboard</span><span class="tag t-modelo">Notificações</span><span class="tag t-modelo">Analítica</span><span class="tag t-modelo">Conversas</span><span class="tag t-modelo">Depuração</span><span class="tag t-modelo">Assistente</span><span class="tag t-modelo">Controles</span>
   </div>
-
-  <h3>Detalhes da Analítica</h3>
-  <ul>
-    <li><strong>Mascaramento de PII</strong>: mascara dados pessoais comuns (como e-mails e telefones) nos metadados de trace antes de aparecerem em dashboards, logs ou relatórios. As mensagens dos usuários e as respostas dos agentes continuam visíveis.</li>
-    <li><strong>Avaliadores (LLM-as-a-Judge)</strong>: que porcentagem das conversas em produção é avaliada automaticamente (toxicidade, utilidade, alucinação, concisão, relevância de contexto e relevância da resposta). A taxa vai de 3% (padrão) a 20%, e dá para ativar, desativar ou ajustar cada avaliador separadamente. É daqui que vêm as notas que vimos no <a href="#cap-3">capítulo 3</a>.</li>
-  </ul>
-  <p class="tip"><strong>Não confunda:</strong> o <strong>Limitador de taxa global</strong> limita as requisições de chat do tenant inteiro. O <strong>Rate Limiter</strong> do capítulo 6 limita as chamadas de cada ferramenta MCP.</p>
-  <p class="warning"><strong>Atenção:</strong> os controles corporativos afetam <strong>todo mundo</strong> no tenant. Neste lab, só explore as telas. <strong>Não altere nem salve</strong> nenhuma configuração, a não ser que o instrutor peça.</p>
-
-  <label class="checkpoint"><input type="checkbox" data-check="cp7">Checkpoint 07 — Conheço os seis controles corporativos</label>
-  <a class="next" href="#cap-8">Próximo capítulo →</a>
+  <p id="finalmsg" class="callout c-tip" style="justify-content:center;margin-top:24px"><strong>Todos os checkpoints concluídos. Parabéns por concluir o lab do Agentic Control Plane!</strong></p>
+  <p id="pending" style="color:var(--gray);margin-top:20px"></p>
 </section>
 
-<!-- ============ CAPÍTULO 08 ============ -->
-<section id="cap-8">
-  <div class="eyebrow">CAPÍTULO 08</div>
-  <h2>Resumo</h2>
-  <p>Controlar agentes de IA corporativos exige mais do que um único dashboard. Exige visibilidade, governança, observabilidade, depuração, analítica e investigação assistida por IA em todo o ambiente de agentes.</p>
-  <div class="learning">
-    <h3>Neste lab você viu</h3>
-    <ul>
-      <li>A página inicial do Control Plane e suas abas.</li>
-      <li>O painel de notificações e como investigar um alerta.</li>
-      <li>A analítica de cada agente, suas conversas, avaliações e a tela de depuração.</li>
-      <li>O assistente de IA do Control Plane.</li>
-      <li>Os controles de ativos e os controles corporativos.</li>
-    </ul>
-  </div>
-  <p>Com o Control Plane, os times saem de sinais espalhados para um controle centralizado, o que ajuda as empresas a gerenciar agentes com mais confiança e clareza, em escala.</p>
-  <p class="tip"><strong>Parabéns por concluir o lab do Agentic Control Plane!</strong></p>
-</section>
-
-<footer>Lab Agentic Control Plane · watsonx Orchestrate · Núclea</footer>
+<footer>Lab Agentic Control Plane · IBM watsonx Orchestrate · Núclea</footer>
+</div>
 </main>
 
-<div id="lightbox"><img alt=""></div>
+<div id="lb"><button class="cls" aria-label="Fechar">✕</button><button class="prev" aria-label="Anterior">‹</button><img alt=""><button class="nxt" aria-label="Próxima">›</button><p></p></div>
+<canvas id="confetti"></canvas>
 
 <script>
-const checks=[...document.querySelectorAll('[data-check]')];
-function update(){
-  const n=checks.filter(c=>c.checked).length;
-  document.querySelector('#progress').style.width=(100*n/checks.length)+'%';
-  document.querySelector('#count').textContent=n+'/'+checks.length+' checkpoints concluídos';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* ---------- figuras: moldura, marcações e legenda ---------- */
+const figs=$$('figure');
+figs.forEach(fig=>{
+  const img=$('img',fig);
+  const shot=document.createElement('div');shot.className='shot';
+  shot.innerHTML='<div class="bar"><i></i><i></i><i></i><span>watsonx Orchestrate</span></div>';
+  img.before(shot);
+  const box=document.createElement('div');box.style.position='relative';
+  shot.append(box);box.append(img);
+  if(!fig.dataset.spots)return;
+  const spots=JSON.parse(fig.dataset.spots);
+  const ol=document.createElement('ol');ol.className='legend';
+  spots.forEach(([x,y,label,cls],i)=>{
+    const s=document.createElement('div');
+    s.className='spot '+(cls||'');s.style.left=x+'%';s.style.top=y+'%';
+    s.innerHTML=(i+1)+'<span class="tip">'+label+'</span>';
+    box.append(s);
+    const li=document.createElement('li');li.innerHTML='<b>'+(i+1)+'</b><span>'+label+'</span>';
+    ol.append(li);
+    const on=v=>{s.classList.toggle('on',v);li.classList.toggle('on',v)};
+    [s,li].forEach(el=>{el.onmouseenter=()=>on(true);el.onmouseleave=()=>on(false)});
+    s.onclick=e=>{e.stopPropagation();on(!s.classList.contains('on'))};
+  });
+  shot.after(ol);
+});
+
+/* ---------- lightbox com navegação ---------- */
+const lb=$('#lb'),lbImg=$('img',lb),lbCap=$('p',lb),all=$$('figure img');let cur=0;
+function show(i){cur=(i+all.length)%all.length;lbImg.src=all[cur].src;lbCap.textContent=(cur+1)+' / '+all.length+' · '+all[cur].alt;lb.classList.add('open')}
+all.forEach((im,i)=>im.onclick=()=>show(i));
+$('.prev',lb).onclick=e=>{e.stopPropagation();show(cur-1)};
+$('.nxt',lb).onclick=e=>{e.stopPropagation();show(cur+1)};
+lb.onclick=e=>{if(e.target===lb||e.target.classList.contains('cls'))lb.classList.remove('open')};
+document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;if(e.key==='Escape')lb.classList.remove('open');if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1)});
+
+/* ---------- checkpoints e progresso ---------- */
+const KEY='nuclea-acp-v2-';
+const checks=$$('[data-check]');
+function store(k,v){try{localStorage.setItem(KEY+k,v)}catch(e){}}
+function load(k){try{return localStorage.getItem(KEY+k)}catch(e){return null}}
+function update(celebrate){
+  const n=checks.filter(c=>c.checked).length,t=checks.length;
+  $('#count').textContent=n+' de '+t;
+  $('#ringbar').style.strokeDashoffset=119.4*(1-n/t);
+  checks.forEach(c=>{
+    c.closest('.checkpoint').classList.toggle('done',c.checked);
+    const a=$('nav a[data-cp="'+c.dataset.check+'"]');if(a)a.classList.toggle('done',c.checked);
+  });
+  const done=n===t;
+  $('#finalmsg').classList.toggle('show',done);
+  $('#pending').textContent=done?'':'Faltam '+(t-n)+' checkpoint(s). Volte nos capítulos sem ✓ no menu.';
+  if(done&&celebrate)confetti();
 }
 checks.forEach(c=>{
-  try{c.checked=localStorage.getItem('nuclea-acp-'+c.dataset.check)==='true'}catch(e){}
-  c.onchange=()=>{try{localStorage.setItem('nuclea-acp-'+c.dataset.check,c.checked)}catch(e){}update()};
+  c.checked=load(c.dataset.check)==='true';
+  c.onchange=()=>{store(c.dataset.check,c.checked);update(true)};
 });
-update();
-document.querySelector('#menu').onclick=()=>document.querySelector('aside').classList.toggle('open');
-const obs=new IntersectionObserver(es=>es.forEach(e=>{
-  if(e.isIntersecting)document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id));
-}),{rootMargin:'-10% 0px -65% 0px'});
-document.querySelectorAll('section').forEach(s=>obs.observe(s));
-const lb=document.querySelector('#lightbox'),lbImg=lb.querySelector('img');
-document.querySelectorAll('figure img').forEach(i=>i.onclick=()=>{lbImg.src=i.src;lbImg.alt=i.alt;lb.classList.add('open')});
-lb.onclick=()=>lb.classList.remove('open');
-document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.classList.remove('open')});
+update(false);
+$('#reset').onclick=()=>{if(!confirm('Apagar seu progresso neste lab?'))return;checks.forEach(c=>{c.checked=false;store(c.dataset.check,false)});update(false)};
+$('#menu').onclick=()=>$('aside').classList.toggle('open');
+
+/* ---------- menu ativo, barra de leitura e animação ---------- */
+const navLinks=$$('aside nav a');
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)navLinks.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id))}),{rootMargin:'-15% 0px -70% 0px'});
+$$('section').forEach(s=>obs.observe(s));
+const rev=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rev.unobserve(e.target)}}),{threshold:.04});
+$$('.reveal').forEach(s=>rev.observe(s));
+addEventListener('scroll',()=>{const h=document.documentElement;$('#readbar').style.width=(100*h.scrollTop/(h.scrollHeight-h.clientHeight))+'%'},{passive:true});
+navLinks.forEach(a=>a.addEventListener('click',()=>$('aside').classList.remove('open')));
+
+/* ---------- abas do dashboard ---------- */
+$$('[data-tabs] button').forEach(b=>b.onclick=()=>{$$('[data-tabs] button').forEach(x=>x.classList.toggle('on',x===b));$('#tabpanel').textContent=b.dataset.t});
+
+/* ---------- filtros ---------- */
+$$('[data-filter]').forEach(group=>{
+  const target=group.dataset.filter==='notif'?$$('#notif tr[data-k]'):$$('#ctrl .card');
+  $$('.chip',group).forEach(ch=>ch.onclick=()=>{
+    $$('.chip',group).forEach(x=>x.classList.toggle('on',x===ch));
+    const f=ch.dataset.f;
+    target.forEach(el=>el.classList.toggle('hide',f!=='all'&&!el.dataset.k.split(' ').includes(f)));
+  });
+});
+
+/* ---------- perguntas prontas para copiar ---------- */
+$$('#prompts .chip').forEach(ch=>ch.onclick=async()=>{
+  const t=ch.textContent;
+  try{await navigator.clipboard.writeText(t);ch.textContent='✓ Copiado!'}catch(e){ch.textContent='Selecione e copie'}
+  setTimeout(()=>ch.textContent=t,1300);
+});
+
+
+/* ---------- confete ---------- */
+function confetti(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const c=$('#confetti'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;
+  const cols=['#0f62fe','#8a3ffc','#24a148','#f1c21b','#ff7eb6','#78a9ff'];
+  const p=Array.from({length:160},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,r:4+Math.random()*5,a:Math.random()*6,va:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]}));
+  let f=0;(function tick(){x.clearRect(0,0,c.width,c.height);p.forEach(o=>{o.x+=o.vx;o.y+=o.vy;o.vy+=.05;o.a+=o.va;x.save();x.translate(o.x,o.y);x.rotate(o.a);x.fillStyle=o.c;x.fillRect(-o.r/2,-o.r/2,o.r,o.r*1.6);x.restore()});if(++f<220)requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height)})();
+}
 </script>
 </body>
 </html>
