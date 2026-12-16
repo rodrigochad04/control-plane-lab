@@ -155,8 +155,6 @@ A tela de depuração mostra lado a lado o **Fluxo do agente** (a topologia: ent
 
 Clique em cada etapa da linha do tempo para ver quais componentes do agente participaram dela. Isso facilita entender como o agente está raciocinando, roteando e usando suas ferramentas e conhecimento, e ajuda a delimitar onde investigar um comportamento estranho.
 
-Se quiser praticar a depuração de um problema real, faça [o lab de debugging](../debugging/README.md).
-
 Feche a tela de depuração no **X**.
 
 ### Analítica de todos os agentes
@@ -218,7 +216,7 @@ Os controles são agrupados por categoria. A etiqueta ao lado do nome diz a que 
 ![Controles de segurança e proteção](IMAGENS/19.png)
 
 * **Content Guardrails** (agente e ferramenta MCP): usa um serviço externo de detecção para identificar conteúdo sexual, violência, discurso de ódio, conteúdo nocivo, tentativas de jailbreak e viés social.
-* **PII Filter** (agente): detecta e mascara dados pessoais (PII) nos argumentos, nas entradas e nas saídas do agente. Para praticar, faça o [Lab de vazamento de PII](../controls/README.md).
+* **PII Filter** (agente): detecta e mascara dados pessoais (PII) nos argumentos, nas entradas e nas saídas do agente.
 * **Regex Pattern** (agente): detecta conteúdo que bate com uma expressão regular definida por você e mascara ou bloqueia esse conteúdo.
 * **Secrets Detector** (agente e ferramenta MCP): detecta prováveis credenciais e segredos (chaves de API, senhas, tokens) nas entradas e saídas, com opção de mascarar ou bloquear.
 * **SQLSanitizer** (ferramenta MCP): detecta SQL perigoso e pode remover comentários ou bloquear a chamada.
@@ -291,10 +289,3 @@ Com o Control Plane, os times saem de sinais espalhados para um controle central
 
 **Parabéns por concluir o lab do Agentic Control Plane!**
 
----
-
-<div align="center">
-
-**← [Anterior: 👀 Monitoramento em tempo real](/labs/agentic/lab_guides/6_real_time_monitoring.md) &nbsp;&nbsp; | &nbsp;&nbsp; [Voltar para a página inicial: 🚨 Controle e governança de agentes de IA](/labs/agentic/README.md) →**
-
-</div>
